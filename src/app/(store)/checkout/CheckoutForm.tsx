@@ -110,9 +110,10 @@ export default function CheckoutForm({ savedDetails }: { savedDetails: SavedDeta
   useEffect(() => { pixel.initiateCheckout(grandTotal) }, [grandTotal])
 
   // Test hook — lets Playwright call onSuccess without opening the iframe.
-  // Never runs in production because Next.js removes non-prod env vars at build time.
+  // Off on the production deployment only. Gated on VERCEL_ENV, not NODE_ENV, because
+  // Vercel builds previews with NODE_ENV=production. /api/orders still verifies every ref.
   useEffect(() => {
-    if (process.env.NODE_ENV === 'production') return
+    if (process.env.NEXT_PUBLIC_VERCEL_ENV === 'production') return
     const w = window as Window & { __paystackSuccess?: (ref: string) => void }
     w.__paystackSuccess = (ref: string) => {
       onSuccess({ reference: ref })
