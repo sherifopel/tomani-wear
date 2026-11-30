@@ -57,12 +57,14 @@ body {
     transparent 70%
   );
   transform: skewX(-15deg);
-  transition: left 0.55s ease;
+  /* No transition here: on mouse-out the streak resets off-screen instantly, so there's no reverse sweep */
+  transition: none;
   pointer-events: none;
 }
 
 .logo-shine:hover::after {
   left: 160%;
+  transition: left 1.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* ─── Nav link underline slide ────────────────────────────────────────────
@@ -140,6 +142,11 @@ header[data-transparent="true"] [data-testid="nav-links"] svg {
 @keyframes slide-up {
   from { transform: translateY(100%); }
   to   { transform: translateY(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
 @keyframes slide-in-right {

@@ -49,10 +49,12 @@ export default function ReviewsDrawer({
   open,
   onClose,
   slug,
+  initialView = 'reviews',
 }: {
-  open:    boolean
-  onClose: () => void
-  slug:    string
+  open:         boolean
+  onClose:      () => void
+  slug:         string
+  initialView?: 'reviews' | 'write'
 }) {
   const [data,    setData]    = useState<DrawerData | null>(null)
   const [loading, setLoading] = useState(false)
@@ -68,9 +70,9 @@ export default function ReviewsDrawer({
 
   useEffect(() => {
     if (!open) return
-    setView('reviews')
+    setView(initialView)
     fetchReviews()
-  }, [open, fetchReviews])
+  }, [open, fetchReviews, initialView])
 
   // Lock body scroll while open
   useEffect(() => {

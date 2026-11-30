@@ -31,10 +31,10 @@ type Props = {
   description?: string
   reviewAverage?: number
   reviewCount?: number
-}
-
-function objectPosition(hotspot?: { x: number; y: number }): string {
-  return hotspot ? `${hotspot.x * 100}% ${hotspot.y * 100}%` : 'center center'
+  related?: React.ReactNode
+  details?: string[]
+  sizeFit?: string
+  deliveryReturns?: string
 }
 
 function slugify(str: string): string {
@@ -85,6 +85,10 @@ export default function ProductInteractive({
   description,
   reviewAverage = 0,
   reviewCount   = 0,
+  related,
+  details,
+  sizeFit,
+  deliveryReturns,
 }: Props) {
   const [activeColorIndex, setActiveColorIndex] = useState<number | null>(null)
   const [activeImageIndex, setActiveImageIndex] = useState(0)
@@ -128,7 +132,24 @@ export default function ProductInteractive({
     </div>
   )
 
-  const starsBlock = reviewCount > 0 && (
+  // Info rows on the PDP — any section without content is left out
+  const infoSections = [
+    { id: 'description', label: 'Description', open: true,
+      body: description && <p>{description}</p> },
+    { id: 'details', label: 'Details', open: false,
+      body: details && details.length > 0 && (
+        <ul className="list-disc pl-4 space-y-1">
+          {details.map((d, i) => <li key={i}>{d}</li>)}
+        </ul>
+      ) },
+    { id: 'size-fit', label: 'Size & fit', open: false,
+      body: sizeFit && <p>{sizeFit}</p> },
+    { id: 'delivery-returns', label: 'Delivery & returns', open: false,
+      body: deliveryReturns && <p>{deliveryReturns}</p> },
+  ].filter(section => section.body)
+
+  // Under the price: rating summary, or a small "Write a review" link when there are none yet
+  const starsBlock = reviewCount > 0 ? (
     <button
       onClick={openReviews}
       className="flex items-center gap-1.5 group w-fit"
@@ -146,6 +167,21 @@ export default function ProductInteractive({
       </span>
       <span className="text-xs text-gray-500 group-hover:text-black transition-colors">
         {reviewAverage.toFixed(1)} ({reviewCount})
+      </span>
+    </button>
+  ) : (
+    <button
+      onClick={openReviews}
+      className="flex items-center gap-1.5 group w-fit"
+      data-testid="pdp-write-review-link"
+    >
+      <span className="flex text-gray-300" aria-hidden="true">
+        {[1, 2, 3, 4, 5].map(s => (
+          <span key={s} className="text-sm leading-none">★</span>
+        ))}
+      </span>
+      <span className="text-xs text-gray-500 underline underline-offset-2 group-hover:text-black transition-colors">
+        Write a review
       </span>
     </button>
   )
@@ -171,14 +207,14 @@ export default function ProductInteractive({
               <button
                 aria-label="Previous image"
                 onClick={gotoPrev}
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-white bg-white/10 hover:bg-white/20 p-3 transition-colors z-10"
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-white bg-white/10 hover:bg-white/20 p-3 rounded-full transition-colors z-10"
               >
                 <IconPrev />
               </button>
               <button
                 aria-label="Next image"
                 onClick={gotoNext}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-white bg-white/10 hover:bg-white/20 p-3 transition-colors z-10"
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-white bg-white/10 hover:bg-white/20 p-3 rounded-full transition-colors z-10"
               >
                 <IconNext />
               </button>
@@ -212,103 +248,123 @@ export default function ProductInteractive({
         </div>
 
         {/* ── LEFT: image gallery ───────────────────────────────────────────── */}
-        <div data-testid="pdp-gallery">
-          {/* Main image with arrows + zoom button */}
-          <div
-            className="relative w-full aspect-square bg-gray-50 cursor-zoom-in"
-            data-testid="pdp-main-image"
-            onClick={() => setIsZoomed(true)}
-          >
-            {currentImage && (
-              <Image
-                src={currentImage.url}
-                alt={name}
-                fill
-                priority
-                className="object-contain"
-              />
-            )}
+        <div data-testid="pdp-gallery" className="md:flex md:gap-3">
 
-            {onSale && (
-              <span
-                className="absolute top-4 left-4 bg-[var(--brand-red)] text-white text-[10px]  px-2 py-1 z-10"
-                data-testid="pdp-sale-badge"
-              >
-                Sale
-              </span>
-            )}
-
-            {/* Zoom hint */}
-            <div className="absolute top-3 right-3 bg-white/80 p-1.5 z-10 pointer-events-none">
-              <IconZoomIn />
-            </div>
-
-            {/* Gallery arrows — only shown when there are multiple images */}
-            {allImages.length > 1 && (
-              <>
-                <button
-                  aria-label="Previous image"
-                  data-testid="pdp-gallery-prev"
-                  onClick={gotoPrev}
-                  className="absolute left-2 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white p-2 transition-colors"
-                >
-                  <IconPrev />
-                </button>
-                <button
-                  aria-label="Next image"
-                  data-testid="pdp-gallery-next"
-                  onClick={gotoNext}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white p-2 transition-colors"
-                >
-                  <IconNext />
-                </button>
-              </>
-            )}
-          </div>
-
-          {/* Scroll dots — pill for active, circle for others */}
+          {/* Desktop: vertical thumbnail column */}
           {allImages.length > 1 && (
-            <div className="flex justify-center gap-1.5 mt-3">
-              {allImages.map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => setActiveImageIndex(i)}
-                  aria-label={`Go to image ${i + 1}`}
-                  className={`h-2 rounded-full transition-all duration-300 ${
-                    i === activeImageIndex
-                      ? 'w-6 bg-black'
-                      : 'w-2 bg-gray-300 hover:bg-gray-500'
-                  }`}
-                />
-              ))}
-            </div>
-          )}
-
-          {/* Thumbnail strip */}
-          {allImages.length > 1 && (
-            <div className="flex justify-center gap-2 mt-3 overflow-x-auto py-1 px-0.5">
+            <div className="hidden md:flex flex-col gap-2 w-[72px] shrink-0" data-testid="pdp-thumbnails">
               {allImages.map((img, i) => (
                 <button
                   key={i}
                   onClick={() => setActiveImageIndex(i)}
+                  aria-label={`Show image ${i + 1}`}
+                  aria-current={i === activeImageIndex}
                   data-testid={`pdp-thumbnail-${i}`}
-                  className="relative w-[60px] h-[60px] shrink-0 rounded cursor-pointer transition-all duration-150"
-                  style={{
-                    outline: i === activeImageIndex ? '2px solid #000' : '2px solid transparent',
-                    outlineOffset: '2px',
-                  }}
+                  className={`relative aspect-[1/1.2059] w-full rounded bg-[#f0efec] overflow-hidden cursor-pointer
+                              outline outline-1 outline-offset-2 transition-[outline-color] duration-150 ${
+                    i === activeImageIndex
+                      ? 'outline-black'
+                      : 'outline-transparent hover:outline-gray-300'
+                  }`}
                 >
                   <Image
                     src={img.url}
-                    alt={`${name} thumbnail ${i + 1}`}
+                    alt=""
                     fill
-                    className="object-cover rounded"
-                    style={{ objectPosition: objectPosition(img.hotspot) }}
+                    sizes="72px"
+                    className="object-contain p-[8%] mix-blend-multiply"
                   />
                 </button>
               ))}
             </div>
           )}
+
+          <div className="flex-1 min-w-0">
+            {/* Main image */}
+            <div
+              className="group/main relative w-full aspect-[1/1.2059] rounded-md overflow-hidden bg-[#f0efec] cursor-zoom-in"
+              data-testid="pdp-main-image"
+              onClick={() => setIsZoomed(true)}
+            >
+              {currentImage && (
+                <Image
+                  key={currentImage.url}
+                  src={currentImage.url}
+                  alt={name}
+                  fill
+                  priority
+                  sizes="(max-width: 767px) 100vw, 50vw"
+                  className="object-contain p-[6%] mix-blend-multiply animate-[fade-in_300ms_ease-out]"
+                />
+              )}
+
+              {onSale && (
+                <span
+                  className="absolute top-4 left-4 rounded bg-[var(--brand-red)] text-white text-[10px] px-2 py-1 z-10"
+                  data-testid="pdp-sale-badge"
+                >
+                  Sale
+                </span>
+              )}
+
+              {/* Zoom hint */}
+              <div className="absolute top-3 right-3 rounded-full bg-white/80 p-2 z-10 pointer-events-none">
+                <IconZoomIn />
+              </div>
+
+              {/* Arrows — shown on hover (desktop), always on touch */}
+              {allImages.length > 1 && (
+                <>
+                  <button
+                    aria-label="Previous image"
+                    data-testid="pdp-gallery-prev"
+                    onClick={gotoPrev}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white/90 shadow-sm
+                               flex items-center justify-center hover:bg-black hover:text-white transition-[background-color,color,opacity] duration-200
+                               md:opacity-0 md:group-hover/main:opacity-100 focus-visible:opacity-100"
+                  >
+                    <IconPrev />
+                  </button>
+                  <button
+                    aria-label="Next image"
+                    data-testid="pdp-gallery-next"
+                    onClick={gotoNext}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white/90 shadow-sm
+                               flex items-center justify-center hover:bg-black hover:text-white transition-[background-color,color,opacity] duration-200
+                               md:opacity-0 md:group-hover/main:opacity-100 focus-visible:opacity-100"
+                  >
+                    <IconNext />
+                  </button>
+
+                  {/* Image counter */}
+                  <span
+                    className="absolute bottom-3 right-3 z-10 rounded bg-white/80 px-2 py-0.5 text-[11px] text-gray-700"
+                    data-testid="pdp-image-counter"
+                  >
+                    {activeImageIndex + 1} / {allImages.length}
+                  </span>
+                </>
+              )}
+            </div>
+
+            {/* Mobile: dots */}
+            {allImages.length > 1 && (
+              <div className="flex md:hidden justify-center gap-1.5 mt-3" data-testid="pdp-gallery-dots">
+                {allImages.map((_, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setActiveImageIndex(i)}
+                    aria-label={`Go to image ${i + 1}`}
+                    className={`h-2 rounded-full transition-all duration-300 ${
+                      i === activeImageIndex
+                        ? 'w-6 bg-black'
+                        : 'w-2 bg-gray-300'
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* ── RIGHT: product details ────────────────────────────────────────── */}
@@ -369,36 +425,57 @@ export default function ProductInteractive({
             inStock={inStock}
           />
 
-          <div className="border-t border-gray-100" />
+          {/* Info rows: expandable sections + review row share one bordered stack */}
+          <div data-testid="pdp-info">
+            {infoSections.map(section => (
+              <details
+                key={section.id}
+                open={section.open}
+                className="group/acc border-t border-gray-100"
+                data-testid={`pdp-info-${section.id}`}
+              >
+                <summary className="flex items-center justify-between py-4 text-sm cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:opacity-70 transition-opacity">
+                  {section.label}
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                    <line x1="2" y1="7" x2="12" y2="7" />
+                    <line x1="7" y1="2" x2="7" y2="12" className="origin-center transition-transform duration-200 group-open/acc:scale-y-0" />
+                  </svg>
+                </summary>
+                <div className="pb-5 text-sm text-gray-600 leading-relaxed whitespace-pre-line">
+                  {section.body}
+                </div>
+              </details>
+            ))}
 
-          {/* Description */}
-          {description && (
-            <p className="text-sm text-gray-600 leading-relaxed" data-testid="pdp-description">
-              {description}
-            </p>
-          )}
-
-          {/* Reviews row — Whistles-style chevron trigger */}
-          <button
-            onClick={openReviews}
-            data-testid="pdp-reviews-trigger"
-            className="w-full flex items-center justify-between py-4 border-t border-gray-100 text-sm hover:opacity-70 transition-opacity"
-          >
-            <span>
-              Reviews
-              {reviewCount > 0 && (
+          {/* Reviews row — only once there are reviews; before that, the link under the price covers it */}
+          {reviewCount > 0 && (
+            <button
+              onClick={openReviews}
+              data-testid="pdp-reviews-trigger"
+              className="w-full flex items-center justify-between py-4 border-t border-gray-100 text-sm hover:opacity-70 transition-opacity"
+            >
+              <span>
+                Reviews
                 <span className="ml-2 text-xs text-gray-400">({reviewCount})</span>
-              )}
-            </span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <polyline points="9 18 15 12 9 6" />
-            </svg>
-          </button>
+              </span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+          )}
+          </div>
+
+          {related}
         </div>
       </div>
 
       {/* Reviews drawer */}
-      <ReviewsDrawer open={reviewsOpen} onClose={closeReviews} slug={slug} />
+      <ReviewsDrawer
+        open={reviewsOpen}
+        onClose={closeReviews}
+        slug={slug}
+        initialView={reviewCount > 0 ? 'reviews' : 'write'}
+      />
     </>
   )
 }

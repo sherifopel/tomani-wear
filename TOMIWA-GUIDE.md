@@ -22,12 +22,29 @@ You'll see a panel on the left with **Products** and **Site Settings**.
    - **Slug** — click *Generate* and it creates the URL automatically (e.g. `skeleton-hoodie`)
    - **Price (₦)** — the price the customer pays. Enter numbers only, no symbols (e.g. `45000`)
    - **Main Image** — upload the product photo
-   - **Description** — short description of the product
+   - **Product info** — the text customers read on the product page (see *Product info* below)
    - **Category** — choose Men, Women, or Accessories
    - **Available Sizes** — tick the sizes you have in stock
    - **Show in New Arrivals** — tick this to make the product appear on the homepage carousel
    - **In Stock** — leave this ticked. Untick it to show a "Sold Out" label
 4. Click **Publish** (top right) — the product goes live on the site immediately
+
+---
+
+## Product info
+
+Each product has a **Product info** box. Every field you fill in becomes a section customers can open on the product page. Leave a field empty and that section simply doesn't appear.
+
+- **Description**: 2–3 sentences about the piece: the design, the story, how to wear it. This one is open by default.
+  *e.g. "Heavyweight hoodie with the Royal Crest embroidered in gold across the chest."*
+- **Details**: one fact per line. Type a fact and press Enter, then the next.
+  *e.g. "100% cotton" · "450gsm fleece" · "Machine wash cold, inside out"*
+- **Size & fit**: how it fits and which size to pick.
+  *e.g. "Oversized fit. Size down for a regular fit. Model is 6'1" and wears L."*
+
+Please only write what's true for that piece. Customers choose sizes based on this.
+
+**Delivery & returns** is written once for the whole site, not per product: **Site Settings → Product Page → Delivery & returns**. Include delivery times and costs (Lagos / rest of Nigeria) and how returns work. It shows on every product page.
 
 ---
 

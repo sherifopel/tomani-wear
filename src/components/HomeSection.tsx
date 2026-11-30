@@ -337,8 +337,8 @@ export default function HomeSection({
       {carouselProducts.length > 0 && (
         <div data-testid="home-featured-products" className="snap-section bg-white">
 
-          {/* Heading row — 24px gutter on both sides, full viewport width */}
-          <div className="pt-8 pb-4 px-6 flex items-center justify-between">
+          {/* Heading row — 16px gutter (20px from 750px), full viewport width */}
+          <div className="pt-8 pb-4 px-4 min-[750px]:px-5 flex items-center justify-between">
             {carousel?.title && (
               <h2 className="text-[18px] font-normal uppercase leading-[28px] border-b border-black pb-[3px]">
                 {carousel.title}
@@ -358,8 +358,8 @@ export default function HomeSection({
             /* Grid with type filter tabs */
             <FilterableGrid products={rawProducts} />
           ) : (
-            /* Scroll carousel — 24px gutter, full viewport width */
-            <div className="px-6 pb-10">
+            /* Scroll carousel — same gutter, full viewport width */
+            <div className="px-4 min-[750px]:px-5 pb-10">
               <ProductCarousel products={carouselProducts} />
             </div>
           )}
