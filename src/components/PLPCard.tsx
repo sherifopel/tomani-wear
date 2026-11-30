@@ -27,15 +27,15 @@ export default function PLPCard({ product }: { product: Product }) {
       data-testid={`plp-product-link-${product.slug}`}
     >
       {/* Image */}
-      <div className="relative aspect-[3/4] overflow-hidden" data-testid="plp-product-image-wrapper">
+      <div className="relative aspect-[1/1.2059] overflow-hidden rounded-md bg-[#f0efec]" data-testid="plp-product-image-wrapper">
         {product.image ? (
           <>
             <Image
               src={product.image}
               alt={product.name}
               fill
-              className={`object-cover object-top transition-opacity duration-300 ${product.hoverImage ? 'group-hover:opacity-0' : ''}`}
-              sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              className={`object-contain p-[9%] mix-blend-multiply transition-[opacity,scale] duration-500 ease-out motion-safe:group-hover:scale-[1.19] ${product.hoverImage ? 'group-hover:opacity-0' : ''}`}
+              sizes="(max-width: 749px) 50vw, (max-width: 1100px) 33vw, 25vw"
               data-testid="plp-product-image"
             />
             {product.hoverImage && (
@@ -43,14 +43,14 @@ export default function PLPCard({ product }: { product: Product }) {
                 src={product.hoverImage}
                 alt={`${product.name} alternate view`}
                 fill
-                className="object-cover object-top opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                className="object-contain p-[9%] mix-blend-multiply opacity-0 group-hover:opacity-100 transition-[opacity,scale] duration-500 ease-out motion-safe:group-hover:scale-[1.19]"
+                sizes="(max-width: 749px) 50vw, (max-width: 1100px) 33vw, 25vw"
                 aria-hidden="true"
               />
             )}
           </>
         ) : (
-          <div className="w-full h-full bg-[#f7f7f8]" data-testid="plp-product-image-placeholder" />
+          <div className="w-full h-full" data-testid="plp-product-image-placeholder" />
         )}
 
         {/* Badges */}
@@ -80,7 +80,7 @@ export default function PLPCard({ product }: { product: Product }) {
       </div>
 
       {/* Info */}
-      <div className="flex flex-col flex-1 pt-2 px-3 pb-3" data-testid="plp-product-info">
+      <div className="flex flex-col flex-1 pt-[11px] px-[2px] min-h-[72.6px] min-[750px]:min-h-[59.3px]" data-testid="plp-product-info">
         <p className="text-[13px] font-normal leading-[17px] text-black font-[family-name:var(--font-dm-sans)]" data-testid="plp-product-name">
           {toTitleCase(product.name)}
         </p>

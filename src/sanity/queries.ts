@@ -9,6 +9,12 @@ import { groq } from 'next-sanity'
 const IMG_CARD = '"?w=800&auto=format&fit=max&q=80"'   // product cards / carousels
 const IMG_PDP  = '"?w=1200&auto=format&fit=max&q=85"'  // PDP main image + gallery
 
+// Key of the photo shown as main: the one ticked "Main Display", else the first.
+// Used to exclude it from hover/gallery, so a single unticked photo isn't repeated.
+const MAIN_KEY = 'coalesce(^.productImages[isMain == true][0]._key, ^.productImages[0]._key)'
+// Card hover image: first photo that isn't the main one (none if only one photo)
+const HOVER_IMAGE = `"hoverImage": productImages[_key != ${MAIN_KEY}][0].image.asset->url + ${IMG_CARD}`
+
 export const NEW_IN_PRODUCTS_QUERY = groq`*[_type == "product" && ("new-in" in coalesce(categories, []) || newIn == true)] | order(orderRank asc) {
   _id,
   name,
@@ -22,10 +28,7 @@ export const NEW_IN_PRODUCTS_QUERY = groq`*[_type == "product" && ("new-in" in c
     image.asset->url + ${IMG_CARD},
     gallery[0].asset->url + ${IMG_CARD}
   ),
-  "hoverImage": coalesce(
-    productImages[isMain != true][0].image.asset->url + ${IMG_CARD},
-    productImages[1].image.asset->url + ${IMG_CARD}
-  ),
+  ${HOVER_IMAGE},
   description,
   category,
   _createdAt,
@@ -47,10 +50,7 @@ export const PRODUCTS_QUERY = groq`*[_type == "product"] | order(orderRank asc) 
     image.asset->url + ${IMG_CARD},
     gallery[0].asset->url + ${IMG_CARD}
   ),
-  "hoverImage": coalesce(
-    productImages[isMain != true][0].image.asset->url + ${IMG_CARD},
-    productImages[1].image.asset->url + ${IMG_CARD}
-  ),
+  ${HOVER_IMAGE},
   description,
   category,
   _createdAt,
@@ -76,10 +76,7 @@ export const PRODUCTS_BY_CATEGORY_QUERY = groq`*[_type == "product"
     image.asset->url + ${IMG_CARD},
     gallery[0].asset->url + ${IMG_CARD}
   ),
-  "hoverImage": coalesce(
-    productImages[isMain != true][0].image.asset->url + ${IMG_CARD},
-    productImages[1].image.asset->url + ${IMG_CARD}
-  ),
+  ${HOVER_IMAGE},
   description,
   category,
   _createdAt,
@@ -151,10 +148,7 @@ export const HOME_SECTIONS_QUERY = groq`*[_type == "homePage"][0] {
           image.asset->url + ${IMG_CARD},
           gallery[0].asset->url + ${IMG_CARD}
         ),
-        "hoverImage": coalesce(
-          productImages[isMain != true][0].image.asset->url + ${IMG_CARD},
-          productImages[1].image.asset->url + ${IMG_CARD}
-        )
+        ${HOVER_IMAGE}
       }
     }
   }
@@ -179,7 +173,7 @@ export const PRODUCT_BY_SLUG_QUERY = groq`*[_type == "product" && slug.current =
     gallery[0].hotspot
   ),
   "gallery": select(
-    defined(productImages[0]) => productImages[isMain != true][]{
+    defined(productImages[0]) => productImages[_key != ${MAIN_KEY}][]{
       "url": image.asset->url + ${IMG_PDP},
       "hotspot": image.hotspot
     },
@@ -192,9 +186,33 @@ export const PRODUCT_BY_SLUG_QUERY = groq`*[_type == "product" && slug.current =
   "colors": colors[]{ colorName, colorHex },
   description,
   category,
+  categories,
+  details,
+  sizeFit,
   sizes,
   shoeSizes,
   inStock
+}`
+
+// PDP "You may also like": in-stock products sharing any of $cats first, then the rest
+export const RELATED_PRODUCTS_QUERY = groq`*[_type == "product"
+  && slug.current != $slug
+  && inStock != false
+] | order(select(category in $cats || count(coalesce(categories, [])[@ in $cats]) > 0 => 0, 1) asc, orderRank asc)[0...8] {
+  _id,
+  name,
+  "slug": slug.current,
+  price,
+  inStock,
+  "image": coalesce(
+    productImages[isMain == true][0].image.asset->url + ${IMG_CARD},
+    productImages[0].image.asset->url + ${IMG_CARD},
+    image.asset->url + ${IMG_CARD},
+    gallery[0].asset->url + ${IMG_CARD}
+  ),
+  ${HOVER_IMAGE},
+  sizes,
+  shoeSizes
 }`
 
 export const NAV_QUERY = groq`*[_id == "navigation-singleton"][0] {
@@ -206,6 +224,9 @@ export const NAV_QUERY = groq`*[_id == "navigation-singleton"][0] {
     "children": children[enabled != false]{ label, href }
   }
 }`
+
+// PDP: site-wide delivery & returns text (one value, so the PDP doesn't pull all of settings)
+export const DELIVERY_RETURNS_QUERY = groq`*[_id == "global-settings"][0].deliveryReturns`
 
 export const SETTINGS_QUERY = groq`*[_id == "global-settings"][0] {
   announcementBars[]{ message, theme, href },

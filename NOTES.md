@@ -985,3 +985,74 @@ All three were real bugs, not flaky tests, so the tests stay in CI and the app w
 ### Key concept learned
 
 **A failing test that found a real bug is doing its job, so fix the bug and keep the test.** Skipping or quarantining it would have hidden three real problems: an unreadable menu, text some customers can't read, and checkout coverage that never actually ran on a deployed site.
+
+---
+
+## Session 17 — Product cards sized to match Ashluxe
+
+**What we built:** new card dimensions in `PLPCard`, `FilterableGrid`, `ProductCarousel` and the section gutters in `HomeSection`. 4 columns from 1101px, 3 from 750px, 2 (carousel: 2 plus a peek) below. Image box is 1:1.2059, grey `#f0efec`, 9% padding, image contained.
+
+**Why this way:** we changed the Tailwind classes instead of adding `!important` CSS overrides, so the styling lives with the component. `mix-blend-multiply` makes white photo backgrounds disappear into the grey box.
+
+**Concepts learned:**
+- `object-cover` fills the box and crops; `object-contain` fits the whole image inside it.
+- `min-[750px]:` is Tailwind's one-off breakpoint when `sm`/`md`/`lg` don't match.
+- `calc((100% - 42px) / 4)` = four cards with three 14px gaps between them.
+
+**Also this session: one-row header (like Ashluxe).** Links on the left, logo in the centre, icons on the right, all in `nav-main-row` in `Navbar.tsx`. The separate links row is gone.  That row also dropped its `overflow-hidden` wrapper, which would have clipped the Men/Women dropdowns.
+
+**Why this way:** six links need ~510px but at 1024px each side column only has ~395px, so the links show from `xl` (1280px) and the hamburger (`MobileMenu`, now `xl:hidden`) covers everything narrower. Playwright desktop runs at 1440px, so the tests still see the links.
+- `grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]`: a plain `1fr` column grows to fit wide content and pushes the logo off-centre; `minmax(0,1fr)` keeps both sides equal, so the logo stays centred.
+- `overflow-hidden` clips *everything* that sticks out, including absolutely-positioned dropdowns, so collapse-by-max-height and hover menus can't live in the same box.
+
+**Also this session: header locked.** `StickyHeader` lost its whole scroll-collapse system (compact state, thresholds, the scroll-anchor workaround), about 130 lines. The announcement bar and main row now never move. The only scroll behaviour left is transparent over a hero at the very top, white everywhere else. `MobileMenu`'s `mobilemenu` event was only there to pause the collapse while the menu was open, so it went too.
+- Deleting a feature means following its wires: the collapse had a listener in `StickyHeader` *and* a sender in `MobileMenu`. Grep for the event name before calling it gone.
+
+**Also this session: hover zoom on product cards.** On hover the *image* scales to 119% inside its grey frame (`motion-safe:group-hover:scale-[1.19]`, 500ms ease-out), in `PLPCard`, `FilterableGrid` and `ProductCarousel`. It works alongside the existing hover-image swap.
+
+**Why not 20% on the whole card:** cards are ~330px with 14px gaps, so 20% is ~66px of growth that would overlap neighbours and blur the text. Zooming the image inside an `overflow-hidden` frame gives the motion without moving the layout.
+- **Tailwind v4 `scale-*` sets the CSS `scale` property, not `transform`.** `transition-[opacity,transform]` made the zoom snap; it has to be `transition-[opacity,scale]`. Check the computed style rather than trusting old v3 habits.
+- `motion-safe:` only applies the effect when the user hasn't turned on "reduce motion" in their OS.
+
+**Also this session: header overlapping the page top.** The store layout pads `<main>` by `var(--header-height, 84px)`. `StickyHeader` measured itself and wrote that variable onto `<html>`'s style, but the value didn't stick, so the page fell back to 84px under a 104px header and the breadcrumbs were squashed. Fix: `StickyHeader` keeps the height in state and renders `<style>{':root{--header-height:…}'}</style>` inside the header, so React owns it.
+- Don't write to `<html>`/`<body>` from an effect in React 19. React treats them as singletons it owns; render a `<style>` rule instead.
+- `requestAnimationFrame` and `ResizeObserver` only fire when the browser is drawing frames, so a hidden tab gives false readings. Verify layout in a visible or headless browser.
+
+**Also this session: "You may also like" on the PDP + review row label.**
+- New `RELATED_PRODUCTS_QUERY`: up to 8 in-stock products, never the current one. Products sharing a category come first, then the rest fill in, so a small category never shows a short row. The PDP renders it with the existing `ProductCarousel` (new `testIdPrefix` prop, so these cards get `pdp-related-…` IDs and the homepage keeps `home-…`).
+- The review row says "Write a review" and opens the drawer on the form when a product has no reviews; with reviews it stays "Reviews (n)".
+- **GROQ won't sort by a true/false expression** in this API version. `order(select(cond => 0, 1) asc)` turns it into a number it can sort.
+- **Products store category in two places:** the old single `category` and the newer `categories` list. Most products only have the list, so matching has to check both. `new-in` is excluded because it's a status, not a product type.
+- Test a query against the real data before wiring it up. The first version looked right for men's products only because the first 8 products happened to be men's.
+
+**Also this session: PDP gallery restyle + carousel moved into the info column.**
+- Gallery now matches the product cards: warm grey `#f0efec` frame, card's portrait ratio, `rounded-md`, `mix-blend-multiply` so white photo backgrounds vanish. Desktop gets a vertical thumbnail column (Ash-luxe style); mobile gets dots only. Arrows are round and appear on hover on desktop; there's a "1 / 2" counter; switching images fades in (new `fade-in` keyframes in `globals.css`).
+- Dropped dimming of inactive thumbnails: 70% opacity turned a black hoodie grey, which reads as a different colourway. Only an outline marks the active one.
+- "You may also like" moved from below the page into the right column under "Write a review", filling the empty space like Ash-luxe's "Pair with". `ProductCarousel` got a `compact` prop: two cards across, three from `xl` (~185–212px each), with smaller 32px arrows, because the normal mode sizes cards by **screen** width and would make them tiny in a 660px column.
+- **Slot props:** `page.tsx` (server) builds the carousel and passes it into `ProductInteractive` (client) as `related={...}`, the same way `children` works. The client component just decides *where* it goes; the data fetching stays on the server.
+
+**Also this session: PDP polish.**
+- Double divider above "Write a review" fixed: the divider before the description always rendered, and the review row has its own top border, so products without a description showed two lines. That divider now renders only alongside a description (`{description && (<>…</>)}`).
+- `ProductCarousel` no longer autoplays in `compact` mode. Embla's autoplay is a plugin in a list, so compact passes `[]`. Motion next to Add to cart pulls attention away from it; the homepage carousels still autoplay.
+
+**Also this session: product info fields + review link.**
+- Sanity `product` got `details` (list of strings) and `sizeFit` (text) beside `description`; `settings` got `deliveryReturns` in a new "Product Page" group (site-wide, written once). The PDP shows them as expandable rows (Description open by default) and hides any that are empty, so today's products (0 of 69 have info) show none.
+- **`ProductEditor` whitelists the fields it shows.** A new schema field is invisible in Studio until it's added to one of its lists. New "Product info" card holds `description`, `details`, `sizeFit`.
+- Rows use native `<details>`/`<summary>`: open/close with no React state, keyboard and screen-reader support for free. `group-open/acc:scale-y-0` hides the plus's vertical bar to make a minus.
+- "Write a review" was a full-width row with a chevron, which looks like a major section, for a minor action with nothing behind it yet. With no reviews it's now a small "☆☆☆☆☆ Write a review" link under the price; the "Reviews (n)" row only appears once reviews exist.
+- Checked the sections by temporarily feeding the page sample text, screenshotting, then restoring the file from a backup. Real content can only come from Tomiwa; Studio needs redeploying (`/wrap`) before he sees the fields on the hosted Studio.
+
+**Also this session: product descriptions drafted in Sanity (manual Product Agent run).**
+- Wrote 65 descriptions from the product photos (contact sheets rendered with Playwright) and saved them as **unpublished drafts** via Sanity's HTTP API, in one transaction. Nothing is live until Tomiwa reviews each one and clicks Publish.
+- Only describes what the photo shows (colours, artwork, garment type). No fabric, weight, fit or print-vs-embroidery claims; those need Tomiwa.
+- Safety: Brown Badge Timberland already had Tomiwa's own unsaved draft, so it got `setIfMissing` on description only. Every other product used `createIfNotExists` on `drafts.<id>`, so a draft that appeared mid-run could never be overwritten. A dry run ran first; afterwards a check confirmed published docs are unchanged and each new draft equals its published doc apart from description.
+- Skipped 4 "Heritage Windbreaker Pants" (Argentina, England, German, Portugal) because their photos show jackets.
+- Data issues found for Tomiwa: those 4 photo/name mismatches; Apocalyps and Ascending Denim share one photo; Black Badge Timberland has no category; several names have stray leading/trailing/double spaces (" THE ROYAL CREST HOODIE" sorts first because of it).
+- Sanity drafts are separate documents with ids `drafts.<id>`; publishing copies the draft over the published doc. The public CDN only serves published docs, which is why the live site didn't change.
+- Follow-up: Sherif approved bulk publishing. 61 drafts published in one transaction (3 had already been published by hand in Studio). Each live product only got `set: { description }` with `ifRevisionID`, so a concurrent edit would abort the batch instead of being overwritten. Brown Badge Timberland stays a draft for Tomiwa (his own unsaved edits). Confirmed live on tomanni.com. Studio has no bulk publish, which is why one-by-one felt bad; a "Publish all drafts" action is a candidate for the Studio.
+
+**Also this session: logo shine speed + hover image showing the same photo.**
+- Logo shine: 0.55s → 1.2s with `cubic-bezier(0.4, 0, 0.2, 1)`, and the `transition` moved onto `:hover`. **The transition that applies is the one on the state you're moving *to***, so hover-in sweeps slowly and hover-out (`transition: none`) resets instantly with no reverse flash.
+- Card hover bug: main photo = "ticked Main, else the first photo", hover = "first photo not ticked Main". With one unticked photo both rules picked the same photo, so 30 cards "swapped" to an identical image, and the PDP gallery showed single photos twice (the Royal Crest Hoodie's "two identical thumbnails"). Fix: shared `MAIN_KEY` / `HOVER_IMAGE` fragments in `queries.ts` exclude the main photo by `_key`. Now exactly the 10 products with 2+ photos swap on hover, showing the back where that's the second photo, like Ash-luxe. Issue #79 makes it explicitly "the Back photo".
+- In GROQ, `^` inside an array filter steps up to the parent document: `productImages[_key != ^.productImages[0]._key]`.
+- Dev server lag: the first checks saw the old CSS even though the file was right. Read what the browser actually loaded before assuming an edit didn't work, and give the watcher a moment.

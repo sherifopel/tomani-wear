@@ -181,14 +181,14 @@ export default async function ProductsPage({
         </div>
       )}
 
-      {/* Product grid — full bleed, 1px hairline gap (bg-gray-100 bleeds through as the separator) */}
+      {/* Product grid — 14px gap, 3 columns from 750px, 4 from 1101px */}
       {products.length > 0 && (
         <ul
-          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-px bg-gray-100 pb-16"
+          className="grid grid-cols-2 min-[750px]:grid-cols-3 min-[1101px]:grid-cols-4 gap-[14px] px-4 min-[750px]:px-5 pb-16"
           data-testid="plp-grid"
         >
           {products.map((product) => (
-            <li key={product._id} className="bg-white border border-gray-100" data-testid="plp-product-card">
+            <li key={product._id} data-testid="plp-product-card">
               <PLPCard product={product} />
             </li>
           ))}

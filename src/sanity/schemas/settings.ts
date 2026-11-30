@@ -12,6 +12,7 @@ export const settings = defineType({
     { name: 'announcement', title: 'Announcement' },
     { name: 'footer', title: 'Footer' },
     { name: 'music', title: 'Site Music' },
+    { name: 'productPage', title: 'Product Page' },
   ],
   fields: [
     defineField({
@@ -137,6 +138,14 @@ export const settings = defineType({
       group: 'music',
       options: { accept: 'audio/mpeg,audio/wav,audio/ogg,audio/mp4' },
       description: 'Upload an MP3. Plays on loop while shoppers browse. Starts muted — customer unmutes with the button.',
+    }),
+    defineField({
+      name: 'deliveryReturns',
+      title: 'Delivery & returns',
+      description: 'Shown on every product page. Include delivery times, costs, and how returns work.',
+      type: 'text',
+      rows: 5,
+      group: 'productPage',
     }),
     defineField({
       name: 'socialLinks',

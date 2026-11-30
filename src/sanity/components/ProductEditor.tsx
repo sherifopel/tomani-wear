@@ -352,7 +352,8 @@ export function ProductEditor(props: ObjectInputProps) {
 
   // categories / menType / womenType / accessoriesType are intentionally excluded
   // from MemberField rendering — they are managed by the custom CATEGORY section below.
-  const identityFields   = ['name', 'slug', 'tags', 'description']
+  const identityFields   = ['name', 'slug', 'tags']
+  const infoFields       = ['description', 'details', 'sizeFit']
   const visibilityFields = ['inStock']
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -360,7 +361,7 @@ export function ProductEditor(props: ObjectInputProps) {
   return (
     <div style={{ fontFamily: 'sans-serif', color: '#1a1a1a' }}>
 
-      {/* ── Identity fields (Name, Slug, Categories, Type, Tags, Description) ── */}
+      {/* ── Identity fields (Name, Slug, Tags) ── */}
       {members
         .filter((m) => m.kind === 'field' && identityFields.includes(m.name))
         .map((m) => m.kind === 'field' && (
@@ -369,6 +370,22 @@ export function ProductEditor(props: ObjectInputProps) {
           </div>
         ))
       }
+
+      {/* ── Product info (Description, Details, Size & fit) ── */}
+      <div style={card}>
+        <p style={heading}>Product info</p>
+        <p style={{ ...hint, marginBottom: 16 }}>
+          Shown as sections on the product page. Leave any of these empty and that section is hidden.
+        </p>
+        {members
+          .filter((m) => m.kind === 'field' && infoFields.includes(m.name))
+          .map((m) => m.kind === 'field' && (
+            <div key={m.key} style={{ marginBottom: 20 }}>
+              <MemberField member={m} {...renderProps} />
+            </div>
+          ))
+        }
+      </div>
 
       {/* ── SECTION 1: CATEGORY ── */}
       {/* Categories and sub-types come from the live Navigation document.
