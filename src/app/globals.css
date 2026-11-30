@@ -114,6 +114,17 @@ header[data-transparent="true"] [data-testid="nav-links"] svg {
 [data-testid="mobile-menu"] button {
   color: black !important;
 }
+/* Desktop dropdown flyouts (the "Men"/"Women" category panels) also sit on
+   their own white background — same leak as the mobile menu above, just
+   missed the first time. Force black by default; keep the item's own
+   hover-to-white (bg flips black on hover) working via an equally-important
+   hover override. */
+[data-testid^="nav-sub-"] {
+  color: black !important;
+}
+[data-testid^="nav-sub-"]:hover {
+  color: white !important;
+}
 
 @keyframes searchSlideDown {
   from { opacity: 0; transform: translateY(-6px); }

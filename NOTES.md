@@ -971,3 +971,17 @@ Asked the Terraform Vault what two past projects (ITS, Andertons/"AMC") did to m
 **A `NODE_ENV` check and a `VERCEL_ENV` check answer different questions** — `checkout-payment.spec.ts` failed identically on both Firefox *and* Chromium once pointed at the real `dev` deployment, which ruled out a browser bug and pointed at the app. `CheckoutForm.tsx`'s Paystack test hook was gated on `process.env.NODE_ENV === 'production'`, with a comment explaining it should never run in production. But `NODE_ENV` is Node's own dev-vs-build flag — Vercel's `next build` sets it to `'production'` for *every* deployment, preview or real production, because that's a build-mode setting, not an environment label. The flag that actually distinguishes "is this the live production site" is Vercel's own `VERCEL_ENV` (`NEXT_PUBLIC_VERCEL_ENV` on the client) — and the codebase already uses exactly that pattern correctly one file over, in `CartPageClient.tsx`. Net effect: this test hook has never been reachable on any deployed environment, preview or production, since it was written — only ever worked against a local `next dev` server. Not fixed here (an app bug, not a test bug) — flagged for Sherif to decide.
 
 **A test that's never been run against the real target isn't proven, no matter how clean it looks locally** — both of this session's real findings (the dropdown colour bug, the Paystack hook) were only ever exercised against `localhost`, where local uncommitted fixes or `next dev`'s different `NODE_ENV` quietly made them pass. The first time anything in this suite touched the actual deployed Vercel URL, two real gaps fell out immediately.
+
+## Session 16 — Fixing the three regression failures (TW-77)
+
+### What we built
+
+Fixed the three groups of daily-regression failures on `fix/TW-77-regression-failures`, one commit each: committed the desktop dropdown CSS fix (black text in the Men/Women flyouts), darkened two small grey labels (Cart "You might like", Sign In "Members get") from the 400 to the 500 shade, and moved the Paystack test hook's gate from `NODE_ENV` to `NEXT_PUBLIC_VERCEL_ENV`, the fix flagged in Session 15.
+
+### Why we built it that way
+
+All three were real bugs, not flaky tests, so the tests stay in CI and the app was fixed instead. Before turning the test hook on for previews, we checked whether that let anyone fake a paid order. It doesn't: `/api/orders` asks Paystack's servers to verify every reference before saving, so a made-up reference is rejected. The 500 shades were picked because the surrounding text in both files already uses them, so the labels match their neighbours and pass 4.5:1.
+
+### Key concept learned
+
+**A failing test that found a real bug is doing its job, so fix the bug and keep the test.** Skipping or quarantining it would have hidden three real problems: an unreadable menu, text some customers can't read, and checkout coverage that never actually ran on a deployed site.

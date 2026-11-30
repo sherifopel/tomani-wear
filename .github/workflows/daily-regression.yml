@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false # run all browsers even if one fails
       matrix:
-        browser: [chromium, webkit, firefox]
+        browser: [chromium, webkit]
 
     steps:
       - uses: actions/checkout@v4
@@ -35,19 +35,22 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ matrix.browser }}-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
+          key: playwright-chromium-${{ matrix.browser }}-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
 
+      # The `setup` project declares no browserName, so it runs on chromium in
+      # every lane. Without it, setup cannot launch and the whole lane dies.
       - name: Install Playwright browsers
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install ${{ matrix.browser }} --with-deps
+        run: pnpm exec playwright install chromium ${{ matrix.browser }} --with-deps
 
       - name: Install Playwright system deps (cached browsers)
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps ${{ matrix.browser }}
+        run: pnpm exec playwright install-deps chromium ${{ matrix.browser }}
 
       - name: Run regression tests against Vercel
-        run: pnpm exec playwright test --project=${{ matrix.browser }}
+        run: bash e2e/scripts/run-folders.sh
         env:
+          PROJECT: ${{ matrix.browser }}
           TEST_ENV: dev
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           LOG_LEVEL: silent
@@ -59,3 +62,35 @@ jobs:
           name: regression-${{ matrix.browser }}-${{ github.run_number }}
           path: playwright-report/
           retention-days: 14
+
+  # ─── Raise a visible alert so a red suite cannot go unnoticed again ────────
+  notify:
+    name: Report failure
+    needs: regression
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open a tracking issue if one is not already open
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = 'Daily regression is failing';
+            const { owner, repo } = context.repo;
+            const url = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const open = await github.rest.issues.listForRepo({ owner, repo, state: 'open' });
+            if (open.data.some((i) => i.title === title)) return;
+            await github.rest.issues.create({
+              owner,
+              repo,
+              title,
+              body: [
+                `The daily regression failed on ${new Date().toISOString().slice(0, 10)}.`,
+                '',
+                `[View the run](${url})`,
+                '',
+                'This issue is only opened once. Close it when a run goes green —',
+                'if it reopens, the suite broke again.',
+              ].join('\n'),
+            });

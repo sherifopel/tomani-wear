@@ -57,7 +57,7 @@ export default function CartPageClient({ featuredProducts }: Props) {
 
         {featuredProducts.length > 0 && (
           <div className="border-t border-gray-100 pt-10 mt-2">
-            <p className="text-[11px] tracking-[0.15em] uppercase text-gray-400 text-center mb-6">
+            <p className="text-[11px] tracking-[0.15em] uppercase text-gray-500 text-center mb-6">
               You might like
             </p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
