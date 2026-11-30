@@ -33,13 +33,70 @@ export default async function Navbar() {
     <RotatingAnnouncementBar banners={banners} />
   ) : undefined
 
+  const desktopLinks = (
+    <nav data-testid="nav-links" className="hidden xl:flex items-center gap-6">
+      {navLinks.map((link) => (
+        <div
+          key={link.href}
+          className="relative group/navitem flex items-center h-full"
+        >
+          <Link
+            href={link.href}
+            data-testid={`nav-${link.label.toLowerCase().replace(/\s+/g, '-')}-link`}
+            style={{ '--link-underline-color': link.underlineColor } as React.CSSProperties}
+            className={`nav-link-underline text-[14px] font-normal transition-colors whitespace-nowrap ${
+              link.accent
+                ? 'text-[var(--brand-red)] hover:opacity-70'
+                : 'hover:text-gray-500'
+            }`}
+          >
+            {link.label}
+          </Link>
+
+          {/* Dropdown — floating bricks, no panel background */}
+          {link.children && (
+            <div
+              className="absolute left-0 top-full z-[200]
+                         invisible opacity-0 translate-y-1
+                         group-hover/navitem:visible group-hover/navitem:opacity-100
+                         group-hover/navitem:translate-y-0
+                         transition-all duration-150 delay-75
+                         group-hover/navitem:delay-0"
+            >
+              {/* Hover bridge between link and dropdown */}
+              <div className="h-3 w-full" />
+              <div className="flex flex-col gap-1.5 min-w-[180px]">
+                {link.children.map((child) => (
+                  <Link
+                    key={child.href}
+                    href={child.href}
+                    data-testid={`nav-sub-${child.label.toLowerCase().replace(/\s+/g, '-')}`}
+                    className="block px-4 py-2.5 text-xs
+                               bg-white rounded border border-gray-200
+                               text-black font-semibold hover:bg-black hover:text-white hover:border-black
+                               shadow-sm hover:shadow-md
+                               transition-all duration-150 whitespace-nowrap"
+                  >
+                    {child.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      ))}
+    </nav>
+  )
+
+  // Single row: links (desktop) / hamburger (mobile) · logo · icons
   const mainRow = (
     <div
       data-testid="nav-main-row"
-      className="border-b border-gray-100 px-6 h-10 grid grid-cols-[1fr_auto_1fr] items-center group-data-[transparent=true]:border-transparent"
+      className="border-b border-gray-100 px-6 h-10 xl:h-16 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center group-data-[transparent=true]:border-transparent"
     >
-      <div className="flex items-center">
+      <div className="flex items-center h-full">
         <MobileMenu links={navLinks} />
+        {desktopLinks}
       </div>
 
       <Link
@@ -58,79 +115,5 @@ export default async function Navbar() {
     </div>
   )
 
-  return (
-    <StickyHeader announcementBar={announcementBar} mainRow={mainRow}>
-      {/* Category nav — desktop only */}
-      <nav
-        data-testid="nav-links"
-        className="hidden md:flex border-b border-gray-100 bg-white px-6 py-3 items-center justify-center gap-10"
-      >
-        {/* Compact-mode logo */}
-        <Link
-          href="/"
-          aria-hidden="true"
-          tabIndex={-1}
-          className="hidden lg:block absolute left-6 text-sm font-bold tracking-[0.22em] uppercase
-                     opacity-0 pointer-events-none
-                     group-data-[compact=true]:opacity-100
-                     group-data-[compact=true]:pointer-events-auto
-                     transition-opacity duration-300"
-        >
-          Tomanni
-        </Link>
-
-        {navLinks.map((link) => (
-          <div
-            key={link.href}
-            className="relative group/navitem flex items-center"
-          >
-            {/* Main nav link */}
-            <Link
-              href={link.href}
-              data-testid={`nav-${link.label.toLowerCase().replace(/\s+/g, '-')}-link`}
-              style={{ '--link-underline-color': link.underlineColor } as React.CSSProperties}
-              className={`nav-link-underline text-[14px] font-normal transition-colors whitespace-nowrap ${
-                link.accent
-                  ? 'text-[var(--brand-red)] hover:opacity-70'
-                  : 'hover:text-gray-500'
-              }`}
-            >
-              {link.label}
-            </Link>
-
-            {/* Dropdown — floating bricks, no panel background */}
-            {link.children && (
-              <div
-                className="absolute left-0 top-full z-[200]
-                           invisible opacity-0 translate-y-1
-                           group-hover/navitem:visible group-hover/navitem:opacity-100
-                           group-hover/navitem:translate-y-0
-                           transition-all duration-150 delay-75
-                           group-hover/navitem:delay-0"
-              >
-                {/* Invisible bridge keeps hover alive while cursor moves down */}
-                <div className="h-3 w-full" />
-                <div className="flex flex-col gap-1.5 min-w-[180px]">
-                  {link.children.map((child) => (
-                    <Link
-                      key={child.href}
-                      href={child.href}
-                      data-testid={`nav-sub-${child.label.toLowerCase().replace(/\s+/g, '-')}`}
-                      className="block px-4 py-2.5 text-xs 
-                                 bg-white rounded border border-gray-200
-                                 text-black font-semibold hover:bg-black hover:text-white hover:border-black
-                                 shadow-sm hover:shadow-md
-                                 transition-all duration-150 whitespace-nowrap"
-                    >
-                      {child.label}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        ))}
-      </nav>
-    </StickyHeader>
-  )
+  return <StickyHeader announcementBar={announcementBar} mainRow={mainRow} />
 }

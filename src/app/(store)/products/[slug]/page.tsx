@@ -2,9 +2,10 @@ import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 import type { Metadata } from 'next'
 import { client } from '@/sanity/client'
-import { PRODUCT_BY_SLUG_QUERY } from '@/sanity/queries'
+import { PRODUCT_BY_SLUG_QUERY, RELATED_PRODUCTS_QUERY, DELIVERY_RETURNS_QUERY } from '@/sanity/queries'
 import ProductInteractive, { type GalleryImage, type ColorOption } from '@/components/ProductInteractive'
 import Breadcrumbs from '@/components/Breadcrumbs'
+import ProductCarousel from '@/components/ProductCarousel'
 import { prisma }  from '@/lib/prisma'
 
 type Product = {
@@ -19,8 +20,23 @@ type Product = {
   colors?: ColorOption[]
   description?: string
   category?: string
+  categories?: string[] | null
+  details?: string[] | null
+  sizeFit?: string | null
   sizes?: string[]
   inStock: boolean
+}
+
+type RelatedProduct = {
+  _id: string
+  name: string
+  slug: string
+  price: number
+  inStock?: boolean
+  image?: string
+  hoverImage?: string
+  sizes?: string[] | null
+  shoeSizes?: string | null
 }
 
 // ── SEO: per-product title, description, and Open Graph image ─────────────────
@@ -73,16 +89,37 @@ export default async function ProductPage({
   await connection()
 
   const { slug } = await params
-  const [product, reviewStats] = await Promise.all([
+  const [product, reviewStats, deliveryReturns] = await Promise.all([
     client.fetch<Product | null>(PRODUCT_BY_SLUG_QUERY, { slug }),
     prisma.review.aggregate({
       where:  { productSlug: slug, status: 'approved' },
       _count: { id: true },
       _avg:   { rating: true },
     }),
+    client.fetch<string | null>(DELIVERY_RETURNS_QUERY),
   ])
 
   if (!product) notFound()
+
+  // 'new-in' is a status tag, not a product type, so it doesn't count as a match
+  const cats = [...(product.categories ?? []), product.category]
+    .filter((c): c is string => !!c && c !== 'new-in')
+  const related = await client.fetch<RelatedProduct[]>(RELATED_PRODUCTS_QUERY, { slug, cats })
+  const relatedCards = related
+    .filter(p => p.image)
+    .map((p, i) => ({
+      id:         i + 1,
+      productId:  p._id,
+      name:       p.name,
+      slug:       p.slug,
+      price:      p.price,
+      image:      p.image!,
+      hoverImage: p.hoverImage,
+      href:       `/products/${p.slug}`,
+      inStock:    p.inStock,
+      sizes:      p.sizes,
+      shoeSizes:  p.shoeSizes,
+    }))
 
   const reviewCount   = reviewStats._count.id
   const reviewAverage = reviewStats._avg.rating ?? 0
@@ -149,8 +186,19 @@ export default async function ProductPage({
           price={product.price}
           category={product.category}
           description={product.description}
+          details={product.details ?? undefined}
+          sizeFit={product.sizeFit ?? undefined}
+          deliveryReturns={deliveryReturns ?? undefined}
           reviewAverage={reviewAverage}
           reviewCount={reviewCount}
+          related={relatedCards.length > 0 && (
+            <section className="pt-6 border-t border-gray-100" data-testid="pdp-related">
+              <h2 className="text-sm font-medium mb-4" data-testid="pdp-related-heading">
+                You may also like
+              </h2>
+              <ProductCarousel products={relatedCards} testIdPrefix="pdp-related" compact />
+            </section>
+          )}
         />
       </div>
     </div>

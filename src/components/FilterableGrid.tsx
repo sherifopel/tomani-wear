@@ -49,7 +49,7 @@ export default function FilterableGrid({ products }: { products: Product[] }) {
   return (
     <>
       {availableTypes.length > 0 && (
-        <div className="flex gap-6 pb-5 px-6 overflow-x-auto scrollbar-none">
+        <div className="flex gap-6 pb-5 px-4 min-[750px]:px-5 overflow-x-auto scrollbar-none">
           <button
             onClick={() => setActiveType(null)}
             className={`text-[12px] leading-[12px] whitespace-nowrap transition-colors ${
@@ -73,26 +73,26 @@ export default function FilterableGrid({ products }: { products: Product[] }) {
       )}
 
       <div className="pb-10">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-gray-100">
+        <div className="grid grid-cols-2 min-[750px]:grid-cols-3 min-[1101px]:grid-cols-4 gap-[14px] px-4 min-[750px]:px-5">
           {filtered.map((p) => (
-            <Link key={p._id} href={`/products/${p.slug}`} className="group flex flex-col h-full bg-white border border-gray-100">
-              <div className="relative aspect-[3/4] overflow-hidden">
+            <Link key={p._id} href={`/products/${p.slug}`} className="group flex flex-col h-full">
+              <div className="relative aspect-[1/1.2059] overflow-hidden rounded-md bg-[#f0efec]">
                 {p.image && (
                   <>
                     <Image
                       src={p.image}
                       alt={p.name}
                       fill
-                      sizes="(max-width: 768px) 50vw, 25vw"
-                      className={`object-cover object-top transition-opacity duration-300 ${p.hoverImage ? 'group-hover:opacity-0' : ''}`}
+                      sizes="(max-width: 749px) 50vw, (max-width: 1100px) 33vw, 25vw"
+                      className={`object-contain p-[9%] mix-blend-multiply transition-[opacity,scale] duration-500 ease-out motion-safe:group-hover:scale-[1.19] ${p.hoverImage ? 'group-hover:opacity-0' : ''}`}
                     />
                     {p.hoverImage && (
                       <Image
                         src={p.hoverImage}
                         alt={`${p.name} alternate view`}
                         fill
-                        sizes="(max-width: 768px) 50vw, 25vw"
-                        className="object-cover object-top opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                        sizes="(max-width: 749px) 50vw, (max-width: 1100px) 33vw, 25vw"
+                        className="object-contain p-[9%] mix-blend-multiply opacity-0 group-hover:opacity-100 transition-[opacity,scale] duration-500 ease-out motion-safe:group-hover:scale-[1.19]"
                         aria-hidden="true"
                       />
                     )}
@@ -109,7 +109,7 @@ export default function FilterableGrid({ products }: { products: Product[] }) {
                   shoeSizes={p.shoeSizes}
                 />
               </div>
-              <div className="flex flex-col flex-1 pt-2 px-3 pb-3">
+              <div className="flex flex-col flex-1 pt-[11px] px-[2px] min-h-[72.6px] min-[750px]:min-h-[59.3px]">
                 <p className="text-[13px] font-normal leading-[17px] text-black font-[family-name:var(--font-dm-sans)]">{toTitleCase(p.name)}</p>
                 <p className="mt-auto pt-1 text-[12px] font-normal text-black">₦{p.price.toLocaleString()}</p>
               </div>

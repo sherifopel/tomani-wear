@@ -11,8 +11,6 @@ export default function MobileMenu({ links }: { links: NavLink[] }) {
   const [expanded, setExpanded] = useState<string | null>(null)
 
   useEffect(() => {
-    document.dispatchEvent(new CustomEvent('mobilemenu', { detail: { open } }))
-
     if (open) {
       // Freeze the page — works on iOS Safari too
       const scrollY = window.scrollY
@@ -60,7 +58,7 @@ export default function MobileMenu({ links }: { links: NavLink[] }) {
         data-testid={open ? 'mobile-menu-close-button' : 'mobile-menu-open-button'}
         aria-label={open ? 'Close menu' : 'Open menu'}
         onClick={() => setOpen(current => !current)}
-        className="md:hidden p-1.5 rounded hover:bg-gray-100 transition-colors duration-200"
+        className="xl:hidden p-1.5 rounded hover:bg-gray-100 transition-colors duration-200"
       >
         {open ? <X size={22} strokeWidth={1.5} /> : <Menu size={22} strokeWidth={1.5} />}
       </button>
@@ -68,7 +66,7 @@ export default function MobileMenu({ links }: { links: NavLink[] }) {
       {open && (
         <div
           data-testid="mobile-menu"
-          className="fixed left-0 right-0 bottom-0 z-[100] bg-white border-t border-gray-100 md:hidden"
+          className="fixed left-0 right-0 bottom-0 z-[100] bg-white border-t border-gray-100 xl:hidden"
           style={{ top: panelTop, color: 'black' }}
         >
           <nav className="flex h-full flex-col px-6 overflow-y-auto pb-8">

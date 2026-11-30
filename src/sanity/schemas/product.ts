@@ -121,10 +121,27 @@ export const product = defineType({
       of: [{ type: 'string' }],
       options: { layout: 'tags' },
     }),
+    // ── Product info (shown as expandable sections on the product page) ──
     defineField({
       name: 'description',
       title: 'Description',
+      description: '2–3 sentences about the piece: the design, the story, how to wear it. Shown first on the product page.',
       type: 'text',
+      rows: 3,
+    }),
+    defineField({
+      name: 'details',
+      title: 'Details',
+      description: 'One fact per line: fabric, weight, fit, care. e.g. "100% cotton", "Machine wash cold". Press Enter after each one.',
+      type: 'array',
+      of: [{ type: 'string' }],
+    }),
+    defineField({
+      name: 'sizeFit',
+      title: 'Size & fit',
+      description: 'How it fits and how to choose a size. e.g. "Oversized fit. Size down for a regular fit. Model is 6\'1" and wears L."',
+      type: 'text',
+      rows: 3,
     }),
 
     // ── Images (managed via ProductEditor UI) ─────────────────────────────
