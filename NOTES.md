@@ -1056,3 +1056,30 @@ All three were real bugs, not flaky tests, so the tests stay in CI and the app w
 - Card hover bug: main photo = "ticked Main, else the first photo", hover = "first photo not ticked Main". With one unticked photo both rules picked the same photo, so 30 cards "swapped" to an identical image, and the PDP gallery showed single photos twice (the Royal Crest Hoodie's "two identical thumbnails"). Fix: shared `MAIN_KEY` / `HOVER_IMAGE` fragments in `queries.ts` exclude the main photo by `_key`. Now exactly the 10 products with 2+ photos swap on hover, showing the back where that's the second photo, like Ash-luxe. Issue #79 makes it explicitly "the Back photo".
 - In GROQ, `^` inside an array filter steps up to the parent document: `productImages[_key != ^.productImages[0]._key]`.
 - Dev server lag: the first checks saw the old CSS even though the file was right. Read what the browser actually loaded before assuming an edit didn't work, and give the watcher a moment.
+
+## Session 18 — Sales check-up, discount code clean-up, one use per customer
+
+### What we built
+- **Sales investigation** (read-only, aggregate queries): 4 paid orders ever, ₦369k, none since 6 Oct, 0 repeat buyers, 0 discount uses. The newsletter form saves nothing and isn't on any page.
+- The 2 "pending reviews" were both test entries (`test-product`, and a "Test" review on the Royal Crest Hoodie). Deleted, with a script that refused to run unless exactly 2 rows matched. The store has 0 reviews.
+- Codes: **TEST10** and **SAVE10** turned off (10% off, 9,999 uses, unused). New **THANKYOU15** (15%, 5 uses) for the 4 past buyers instead of FIRST30's 30%.
+- **One use per customer** (`src/lib/discount.ts`): `checkDiscountCode(code, email, userId)` adds a check to the existing ones (exists, active, uses left, not expired): no **paid** order already used this code from the same email (any capitalisation) or the same signed-in account. `/api/discount/validate` now requires the email. Checkout asks for the email before applying a code, and re-checks the code right before Paystack opens.
+
+### Why we built it that way
+- The real gate is **before payment**. `/api/orders` runs after Paystack has taken the money, so refusing the order there would leave a customer charged with no order. The pre-payment re-check also stops "apply with email A, switch to email B" tricks.
+- Email is the identity because most buyers check out as guests; the account check catches signed-in users who use a different email.
+- `mode: 'insensitive'` makes Postgres compare `Tolu@x.com` and `tolu@x.com` as the same customer. MongoDB would need a regex or a stored lowercase copy for that.
+- Tested with the real function, plus a fake paid order created **inside a transaction that was then rolled back**, so it was never saved to the live database.
+
+### Key concept learned
+- **Never trust the browser for money.** Anything the client sends (a total, a discount) can be edited in DevTools. Checks that matter belong on the server.
+- Local note: `/api/discount/validate` returns "Something went wrong" on this machine because the rate limiter's call to Upstash fails (`fetch failed`), before the code is read. Unrelated to this change.
+
+**Also this session: the server recomputes every order total.**
+- Before: `/api/orders` asked Paystack "did you charge the amount the browser told me?". Edit the total in DevTools to ₦100, pay ₦100, and the check passed.
+- Now `computeExpectedTotal` (`src/lib/orderTotal.ts`) rebuilds the total from **Sanity prices** (CDN off, so a price changed a minute ago counts) + `checkDiscountCode` + the delivery rule, and compares it to **what Paystack says it actually charged**. The browser's total and discount amount are ignored.
+- Short payment, or an item with no price or a bad quantity → the order is still saved (the money is already taken) but with `paymentStatus: 'needs_review'`, a red **Check payment** badge in the admin, and it's left out of the revenue figure. A code that's no longer valid on its own isn't a flag: the expected total is just worked out without it.
+- `src/lib/pricing.ts` holds the delivery fee and discount maths, imported by **both** checkout and the server, so the two sums can't drift apart.
+- Also: the same Paystack reference sent twice returns the existing order instead of creating a duplicate (a replayed reference could otherwise mean shipping twice for one payment), and the currency must be NGN.
+- Tested `computeExpectedTotal` against live Sanity prices: guest/signed-in delivery, THANKYOU15, FREESHIP, a disabled code, a ₦100 tampered payment, an unknown product and a negative quantity. `pnpm build` passes. Not tested: a real end-to-end Paystack payment (needs a test-mode payment through the popup).
+- **Express analogy:** like validating `req.body` in middleware. Except for money, validating isn't enough: the server recalculates the number itself and only uses the client's input (which products, how many) as a request.

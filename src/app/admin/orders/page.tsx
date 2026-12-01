@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import Link from 'next/link'
-import { statusLabel, statusColour } from '@/lib/orderStatus'
+import { statusLabel, statusColour, paymentLabel, paymentColour } from '@/lib/orderStatus'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
 import AcknowledgeButton from './AcknowledgeButton'
 
@@ -28,7 +28,7 @@ export default async function AdminOrdersPage() {
 
   const totalRevenue  = orders.filter(o => o.paymentStatus === 'paid').reduce((s, o) => s + o.totalNgn, 0)
   const paidCount     = orders.filter(o => o.paymentStatus === 'paid').length
-  const pendingCount  = orders.filter(o => o.paymentStatus !== 'paid').length
+  const pendingCount  = orders.filter(o => o.paymentStatus !== 'paid').length  // includes needs_review
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -104,9 +104,9 @@ export default async function AdminOrdersPage() {
               <div className="flex items-center justify-between px-5 py-3.5 bg-gray-50/80 border-t border-gray-100">
                 <div className="flex items-center gap-2">
                   <span className={`text-[10px] px-2.5 py-1 rounded-full font-bold ${
-                    order.paymentStatus === 'paid' ? 'text-green-700 bg-green-100' : 'text-amber-700 bg-amber-100'
+                    paymentColour(order.paymentStatus)
                   }`}>
-                    {order.paymentStatus === 'paid' ? 'Paid' : 'Pending'}
+                    {paymentLabel(order.paymentStatus)}
                   </span>
                   <span className={`text-[10px] px-2.5 py-1 rounded-full font-bold ${statusColour(order.status)}`}>
                     {statusLabel(order.status)}
@@ -166,9 +166,9 @@ export default async function AdminOrdersPage() {
                   <td className="px-3 py-4 font-semibold text-black whitespace-nowrap">₦{order.totalNgn.toLocaleString()}</td>
                   <td className="px-3 py-4">
                     <span className={`text-[10px] px-2 py-1 rounded-full font-semibold whitespace-nowrap ${
-                      order.paymentStatus === 'paid' ? 'text-green-700 bg-green-100' : 'text-amber-700 bg-amber-100'
+                      paymentColour(order.paymentStatus)
                     }`}>
-                      {order.paymentStatus === 'paid' ? 'Paid' : 'Pending'}
+                      {paymentLabel(order.paymentStatus)}
                     </span>
                   </td>
                   <td className="px-3 py-4">
