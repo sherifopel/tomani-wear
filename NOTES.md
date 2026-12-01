@@ -1083,3 +1083,11 @@ All three were real bugs, not flaky tests, so the tests stay in CI and the app w
 - Also: the same Paystack reference sent twice returns the existing order instead of creating a duplicate (a replayed reference could otherwise mean shipping twice for one payment), and the currency must be NGN.
 - Tested `computeExpectedTotal` against live Sanity prices: guest/signed-in delivery, THANKYOU15, FREESHIP, a disabled code, a ₦100 tampered payment, an unknown product and a negative quantity. `pnpm build` passes. Not tested: a real end-to-end Paystack payment (needs a test-mode payment through the popup).
 - **Express analogy:** like validating `req.body` in middleware. Except for money, validating isn't enough: the server recalculates the number itself and only uses the client's input (which products, how many) as a request.
+
+**Also this session: live checkout was broken, hotfix released (2026.12.01, TW-84).**
+- Found while planning a test: the rate limiter's Upstash database no longer exists (its hostname doesn't resolve; Upstash removes inactive free databases). `limiter.limit()` threw, so `/api/orders` and `/api/discount/validate` returned 500 **before doing anything**. On a real purchase: Paystack charges, saving the order fails, and checkout still sends the customer to the confirmation page. **Paid, "success" screen, no order in the admin.** The last saved order was 6 Oct.
+- Proved on the live site safely: an empty `POST /api/orders` should be a 400 "Missing required fields" and was a 500.
+- Fix: `checkRateLimit` catches the error, logs it and allows the request (**fail open**). For a shop, a lost order is much worse than a few minutes without spam protection. Live check after release: 500 → 400.
+- Branched from `dev`, not from this PR, so production got only the one-file fix.
+- To do: check Paystack for successful payments after 6 Oct with no order; create a new free Upstash database and connect it in Vercel.
+- **Key concept:** every dependency in the payment path can take checkout down with it. Ask "what happens when this is down?" and choose fail open or fail closed on purpose.
