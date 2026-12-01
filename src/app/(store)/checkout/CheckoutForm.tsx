@@ -9,6 +9,7 @@ import { usePaystackPayment } from 'react-paystack'
 import { useCartContext } from '@/context/CartContext'
 import { pixel } from '@/lib/pixel'
 import type { SavedDetails } from './page'
+import { getDeliveryFee, getDiscountAmount } from '@/lib/pricing'
 
 const inputClass = `
   w-full px-4 py-3 border border-gray-300 rounded text-sm
@@ -16,13 +17,6 @@ const inputClass = `
 `
 
 const labelClass = 'text-[12px] text-black'
-
-// Registered users get free delivery. Guests pay a flat ₦7,500 fee.
-const GUEST_DELIVERY_FEE = 7_500
-
-function getDeliveryFee(isLoggedIn: boolean): number {
-  return isLoggedIn ? 0 : GUEST_DELIVERY_FEE
-}
 
 function RequiredLabel({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
   return (
@@ -85,9 +79,9 @@ export default function CheckoutForm({ savedDetails }: { savedDetails: SavedDeta
   if (items.length === 0) return null
 
   const isLoggedIn      = !!session?.user
-  const discountAmount  = applied ? Math.round(totalPrice * applied.percentage / 100) : 0
+  const discountAmount  = applied ? getDiscountAmount(totalPrice, applied.percentage) : 0
   const discountedPrice = totalPrice - discountAmount
-  const deliveryFee     = applied?.type === 'free_delivery' ? 0 : getDeliveryFee(isLoggedIn)
+  const deliveryFee     = getDeliveryFee(isLoggedIn, applied?.type === 'free_delivery')
   const grandTotal      = discountedPrice + deliveryFee
 
   const paystackConfig = {
@@ -121,20 +115,24 @@ export default function CheckoutForm({ savedDetails }: { savedDetails: SavedDeta
     return () => { delete w.__paystackSuccess }
   })
 
+  function validateCode(code: string) {
+    return fetch('/api/discount/validate', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ code, email: form.email }),
+    }).then(res => res.json())
+  }
+
   async function applyPromo() {
     const code = promoInput.trim().toUpperCase()
     if (!code) { setPromoError('Please enter a discount code'); return }
+    if (!form.email.trim()) { setPromoError('Enter your email above before applying a code'); return }
     setPromoLoading(true)
     setPromoError('')
     try {
-      const res  = await fetch('/api/discount/validate', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ code }),
-      })
-      const data = await res.json()
+      const data = await validateCode(code)
       if (data.valid) {
-        const amount = Math.round(totalPrice * data.percentage / 100)
+        const amount = getDiscountAmount(totalPrice, data.percentage)
         setApplied({ code: data.code, type: data.type, percentage: data.percentage, amount })
         setPromoInput('')
       } else {
@@ -234,7 +232,7 @@ export default function CheckoutForm({ savedDetails }: { savedDetails: SavedDeta
     }
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const errs = validate()
     if (Object.keys(errs).length > 0) {
@@ -243,6 +241,22 @@ export default function CheckoutForm({ savedDetails }: { savedDetails: SavedDeta
         document.getElementById(firstError)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       }
       return
+    }
+
+    // Re-check the code against the final email: it may have changed since the code was applied
+    if (applied) {
+      try {
+        const data = await validateCode(applied.code)
+        if (!data.valid) {
+          setApplied(null)
+          setPromoError(data.message ?? 'This code can no longer be used')
+          document.querySelector('[data-testid="checkout-promo-remove"], [data-testid="checkout-promo-input"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          return
+        }
+      } catch {
+        setPromoError('Could not check your discount code — please try again')
+        return
+      }
     }
 
     initializePayment({

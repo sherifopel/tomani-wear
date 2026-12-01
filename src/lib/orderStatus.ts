@@ -21,3 +21,16 @@ export function statusColour(status: string): string {
     default:           return 'text-gray-500 bg-gray-100'
   }
 }
+
+// paymentStatus: 'paid' | 'pending' | 'needs_review' (charged less than the server-computed total)
+export function paymentLabel(paymentStatus: string): string {
+  if (paymentStatus === 'paid')         return 'Paid'
+  if (paymentStatus === 'needs_review') return 'Check payment'
+  return 'Pending'
+}
+
+export function paymentColour(paymentStatus: string, solid = false): string {
+  if (paymentStatus === 'paid')         return solid ? 'bg-emerald-600 text-white' : 'text-green-700 bg-green-100'
+  if (paymentStatus === 'needs_review') return solid ? 'bg-red-600 text-white'     : 'text-red-700 bg-red-100'
+  return solid ? 'bg-amber-600 text-white' : 'text-amber-700 bg-amber-100'
+}

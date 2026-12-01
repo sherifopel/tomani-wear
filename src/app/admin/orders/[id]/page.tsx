@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
-import { statusLabel, statusColour } from '@/lib/orderStatus'
+import { statusLabel, statusColour, paymentLabel, paymentColour } from '@/lib/orderStatus'
 import AdminOrderActions from './AdminOrderActions'
 import AcknowledgeButton from '../AcknowledgeButton'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
@@ -72,12 +72,8 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`text-xs px-4 py-1.5 rounded-full font-bold ${
-                order.paymentStatus === 'paid'
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-amber-600 text-white'
-              }`}>
-                {order.paymentStatus === 'paid' ? 'Paid' : 'Pending'}
+              <span className={`text-xs px-4 py-1.5 rounded-full font-bold ${paymentColour(order.paymentStatus, true)}`}>
+                {paymentLabel(order.paymentStatus)}
               </span>
               <span className={`text-xs px-4 py-1.5 rounded-full font-bold bg-white/70 ${header.text}`}>
                 {statusLabel(order.status)}

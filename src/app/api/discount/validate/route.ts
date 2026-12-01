@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { prisma } from '@/lib/prisma'
+import { auth } from '@/auth'
 import { limiters, checkRateLimit } from '@/lib/rate-limit'
+import { checkDiscountCode } from '@/lib/discount'
 
 export async function POST(req: NextRequest) {
   try {
@@ -9,36 +10,27 @@ export async function POST(req: NextRequest) {
       if (blocked) return blocked
     }
 
-    const { code } = await req.json()
+    const { code, email } = await req.json()
 
     if (!code || typeof code !== 'string') {
       return NextResponse.json({ valid: false, message: 'Please enter a discount code' }, { status: 400 })
     }
-
-    const discount = await prisma.discountCode.findUnique({
-      where: { code: code.trim().toUpperCase() },
-    })
-
-    if (!discount) {
-      return NextResponse.json({ valid: false, message: 'Invalid discount code' })
-    }
-    if (!discount.active) {
-      return NextResponse.json({ valid: false, message: 'This discount code is no longer active' })
-    }
-    if (discount.usedCount >= discount.maxUses) {
-      return NextResponse.json({ valid: false, message: 'This discount code has been fully claimed' })
-    }
-    if (discount.expiresAt && discount.expiresAt < new Date()) {
-      return NextResponse.json({ valid: false, message: 'This discount code has expired' })
+    if (!email || typeof email !== 'string' || !email.trim()) {
+      return NextResponse.json({ valid: false, message: 'Enter your email above before applying a code' }, { status: 400 })
     }
 
+    const session = await auth()
+    const result  = await checkDiscountCode(code, email, session?.user?.id)
+    if (!result.valid) return NextResponse.json(result)
+
+    const { discount } = result
     return NextResponse.json({
-      valid:        true,
-      type:         discount.type,
-      percentage:   discount.type === 'percentage' ? discount.discount : 0,
-      codeId:       discount.id,
-      code:         discount.code,
-      remaining:    discount.maxUses - discount.usedCount,
+      valid:      true,
+      type:       discount.type,
+      percentage: discount.type === 'percentage' ? discount.discount : 0,
+      codeId:     discount.id,
+      code:       discount.code,
+      remaining:  discount.maxUses - discount.usedCount,
     })
   } catch {
     return NextResponse.json({ valid: false, message: 'Something went wrong' }, { status: 500 })
