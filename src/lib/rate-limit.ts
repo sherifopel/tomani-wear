@@ -42,7 +42,8 @@ export const limiters = redis
   : null
 
 // Call this at the top of any route handler.
-// Returns a 429 Response if the limit is exceeded, or null if the request is allowed.
+// Returns a 429 Response if the limit is exceeded, or null if the request is allowed
+// (including when the limiter itself is down).
 export async function checkRateLimit(
   req: NextRequest,
   limiter: Ratelimit,
@@ -52,7 +53,16 @@ export async function checkRateLimit(
     req.headers.get('x-real-ip') ??
     'anonymous'
 
-  const { success, limit, remaining, reset } = await limiter.limit(ip)
+  // Fail open: if Redis is unreachable, allow the request rather than break
+  // checkout (an order failing after Paystack has charged is far worse).
+  let result: Awaited<ReturnType<Ratelimit['limit']>>
+  try {
+    result = await limiter.limit(ip)
+  } catch (err) {
+    console.error('Rate limiter unavailable, allowing request:', err)
+    return null
+  }
+  const { success, limit, reset } = result
 
   if (!success) {
     const retryAfterSeconds = Math.ceil((reset - Date.now()) / 1000)
